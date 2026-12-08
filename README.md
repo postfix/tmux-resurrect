@@ -1,5 +1,51 @@
 # Tmux Resurrect
 
+## About this fork
+
+This is `postfix/tmux-resurrect`, a fork of [tmux-plugins/tmux-resurrect](https://github.com/tmux-plugins/tmux-resurrect). It changes how save and restore pick the tmux client they act on. Everything else is upstream code.
+
+### What is changed
+
+- `f40133e`: a new `real_client` helper in `scripts/helpers.sh` names the most recently active client that is not a control-mode client. `switch-client` in `save.sh`, `restore.sh` and `process_restore_helpers.sh` passes it with `-c`. When no such client is attached, the commands run as upstream runs them.
+- `d8f5678`: the two `display` calls that read the client's state (`dump_state` in `save.sh`, `handle_session_0` in `restore.sh`) pass that client with `-t` instead of `-c`. With `-c`, tmux only uses the client to show the result and still expands the format against its own choice of client.
+
+### Why
+
+Some tools attach control-mode clients (`tmux -C`): [litty](https://github.com/postfix/litty), the iTerm2 tmux integration, and scripts that drive tmux this way. Upstream runs `switch-client` and `display` without naming a client, so tmux may pick a control client. Then:
+
+- restore can move the control client instead of your terminal, or kill session 0 while your terminal is still on it;
+- save can record the control client's session as your current session.
+
+### Install
+
+With [tpm](https://github.com/tmux-plugins/tpm), replace the upstream line in your tmux config:
+
+```text
+set -g @plugin 'postfix/tmux-resurrect'
+```
+
+Then press `prefix + I`. Without tpm, clone the fork into the plugin folder:
+
+```sh
+git clone https://github.com/postfix/tmux-resurrect ~/.tmux/plugins/tmux-resurrect
+```
+
+### How the fork follows upstream
+
+Upstream changes are merged into this fork, and the two commits above stay on top. This fork is the only place these changes live. To see them as a diff against upstream, open https://github.com/tmux-plugins/tmux-resurrect/compare/master...postfix:tmux-resurrect:master?expand=1 — or, in a clone, `git remote add upstream https://github.com/tmux-plugins/tmux-resurrect.git && git fetch upstream && git diff upstream/master...master`.
+
+### How it was tested
+
+On a private tmux 3.5a server with litty attached (one control client per session) and one real terminal client:
+
+- save records the terminal's current and last session, also when a litty control client on another session is the most recently active client;
+- restore keeps the terminal on the right session, and session 0 is not killed under it;
+- tmux-continuum's auto-save writes new save files, and its restore on server start works with litty on and off.
+
+Before `d8f5678` (with `-c`), the same test failed: after restore the terminal client was gone. Upstream itself was not run in this test.
+
+---
+
 [![Build Status](https://travis-ci.org/tmux-plugins/tmux-resurrect.svg?branch=master)](https://travis-ci.org/tmux-plugins/tmux-resurrect)
 
 Restore `tmux` environment after system restart.
