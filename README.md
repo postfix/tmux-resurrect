@@ -30,6 +30,14 @@ Then press `prefix + I`. Without tpm, clone the fork into the plugin folder:
 git clone https://github.com/postfix/tmux-resurrect ~/.tmux/plugins/tmux-resurrect
 ```
 
+Then add this line to `~/.tmux.conf`, after any `set -g @resurrect-...` options, so tmux loads the plugin:
+
+```text
+run-shell ~/.tmux/plugins/tmux-resurrect/resurrect.tmux
+```
+
+Reload the config with `tmux source-file ~/.tmux.conf`, or restart the tmux server.
+
 ### How the fork follows upstream
 
 Upstream changes are merged into this fork, and the two commits above stay on top. This fork is the only place these changes live. To see them as a diff against upstream, open https://github.com/tmux-plugins/tmux-resurrect/compare/master...postfix:tmux-resurrect:master?expand=1 — or, in a clone, `git remote add upstream https://github.com/tmux-plugins/tmux-resurrect.git && git fetch upstream && git diff upstream/master...master`.
